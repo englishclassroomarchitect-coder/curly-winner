@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Echo Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --charcoal: #2D2D2F;
+    --green: #5FFF38;
+    --green-dim: rgba(95,255,56,0.12);
+    --green-mid: rgba(95,255,56,0.25);
+    --bg: #1E1E20;
+    --surface: #2D2D2F;
+    --surface-light: #3A3A3D;
+    --text: #E8E8E8;
+    --text-dim: #999;
+    --text-muted: #666;
+    --border: #444;
+    --border-light: #555;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 960px; margin: 0 auto; padding: 12px 16px; }
+  header { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--green); display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; }
+  h1 { font-family: 'Special Elite', cursive; font-size: 22px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+  .word-family-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .word-family-row label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); }
+  .word-family-input { border: none; border-bottom: 2px solid var(--border-light); padding: 2px 4px; font-size: 16px; font-family: 'Special Elite', cursive; background: transparent; color: var(--green); width: 280px; outline: none; }
+  .header-buttons { display: flex; gap: 8px; align-items: center; }
+  .btn { padding: 6px 14px; border: none; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer; letter-spacing: 0.04em; font-family: 'Poppins', sans-serif; }
+  .btn-primary { background: var(--green); color: var(--charcoal); font-weight: 700; }
+  .btn-muted { background: var(--surface-light); color: var(--text-dim); }
+  .btn-add-cat { margin-top: 12px; background: var(--surface-light); color: var(--text-dim); border: 1px dashed var(--border); }
+  nav { display: flex; gap: 2px; margin-bottom: 16px; }
+  .tab { padding: 8px 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; font-family: 'Poppins', sans-serif; border: none; border-radius: 4px 4px 0 0; cursor: pointer; transition: all 0.15s; background: var(--surface-light); color: var(--text-dim); }
+  .tab.active { background: var(--green); color: var(--charcoal); }
+  .tab .count { margin-left: 6px; font-size: 10px; opacity: 0.7; }
+  .tab-content { background: var(--surface); border-radius: 0 8px 8px 8px; padding: 16px; min-height: 300px; }
+  .input, .textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 13px; font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--text); outline: none; }
+  .textarea { resize: vertical; line-height: 1.6; }
+  .field-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 3px; }
+  .quote-entry { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .cite-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-bottom: 16px; }
+  .quote-counter { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .quote-counter strong { color: var(--green); font-weight: 700; font-size: 16px; }
+  .quote-row { display: flex; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 4px; }
+  .quote-row:nth-child(odd) { background: var(--surface-light); }
+  .quote-row .num { font-size: 11px; color: var(--text-muted); min-width: 20px; padding-top: 2px; }
+  .quote-row .text { flex: 1; font-size: 13px; }
+  .quote-row .cite { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .quote-row .remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 0 4px; }
+  .prompt-text { font-size: 13px; color: var(--text-dim); margin-bottom: 16px; line-height: 1.6; max-width: 700px; }
+  .pool-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .pool { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; min-height: 40px; background: var(--bg); border-radius: 6px; border: 1px dashed var(--border); margin-bottom: 20px; }
+  .pool .empty { font-size: 12px; color: var(--text-muted); font-style: italic; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: var(--surface-light); border: 1px solid var(--border); border-radius: 4px; cursor: grab; max-width: 100%; flex-shrink: 0; }
+  .chip em { font-style: italic; font-size: 12px; color: var(--text); }
+  .chip .chip-meta { font-size: 10px; color: var(--text-muted); margin-left: 4px; white-space: nowrap; }
+  .chip .chip-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; margin-left: 2px; padding: 0; }
+  .chip.sorted { background: var(--green-dim); border-color: var(--green-mid); }
+  .categories { display: flex; flex-direction: column; gap: 12px; }
+  .category { border: 1px solid var(--border); border-radius: 6px; background: var(--bg); transition: all 0.15s; }
+  .category.drag-over { border: 2px solid var(--green); background: var(--green-dim); }
+  .cat-header { padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+  .cat-name { flex: 1; border: none; font-size: 15px; font-weight: 600; font-family: 'Special Elite', cursive; background: transparent; color: var(--green); outline: none; letter-spacing: 0.03em; }
+  .cat-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px; }
+  .cat-quotes { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 4px; min-height: 36px; }
+  .cat-quotes .empty { font-size: 12px; color: var(--text-muted); font-style: italic; }
+  .cat-explain-toggle { width: 100%; padding: 8px 14px; background: none; border: none; border-top: 1px solid var(--border); cursor: pointer; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-dim); display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.06em; font-family: 'Poppins', sans-serif; }
+  .cat-explain-toggle .arrow { color: var(--green); display: inline-block; transition: transform 0.15s; font-size: 10px; }
+  .cat-explain-toggle .arrow.open { transform: rotate(90deg); }
+  .cat-explain-area { padding: 0 14px 12px; }
+  .status { font-size: 10px; padding: 2px 8px; border-radius: 3px; }
+  .status-ok { color: var(--green); }
+  .status-saving { color: var(--text-muted); }
+  .status-error { color: #ff6b6b; }
+  .print-view { font-family: 'Poppins', sans-serif; color: #1a1a1a; max-width: 800px; margin: 0 auto; padding: 20px; background: #fff; }
+  .print-view h1 { font-family: 'Special Elite', cursive; font-size: 24px; letter-spacing: 0.06em; text-transform: uppercase; color: #2D2D2F; }
+  .print-view .subtitle { font-size: 16px; font-family: 'Special Elite', cursive; color: #555; margin-top: 4px; }
+  .print-view h2 { font-family: 'Special Elite', cursive; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid #ccc; padding-bottom: 4px; margin-top: 32px; color: #2D2D2F; }
+  .print-view h3 { font-family: 'Special Elite', cursive; font-size: 13px; margin: 14px 0 6px; color: #2D2D2F; }
+  .print-view table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 8px; }
+  .print-view th { text-align: left; padding: 4px 6px; font-weight: 600; border-bottom: 2px solid #2D2D2F; }
+  .print-view td { padding: 3px 6px; border-bottom: 1px solid #eee; }
+  .print-view ul { margin: 0 0 6px; padding-left: 18px; font-size: 11px; }
+  .print-view li { margin-bottom: 3px; }
+  .print-view .explanation { font-size: 11px; line-height: 1.6; margin: 4px 0 0 18px; color: #333; border-left: 3px solid #2D2D2F; padding-left: 10px; }
+  @media print { .no-print { display: none !important; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<script>
+const STORAGE_KEY = "word-echo-v3";
+const DEFAULT_DATA = { wordFamily: "", quotes: [], tabs: { chronological: { categories: [] }, character: { categories: [] }, spectrum: { categories: [] } } };
+
+const PROMPTS = {
+  chronological: "Sort your quotes by when they appear in the novel. Name each group to describe what\u2019s happening with your word at that point. What changes? What builds?",
+  character: "Sort your quotes by who is speaking or being described. Name each group to reflect how that character uses or is affected by your word. Does it mean the same thing in every mouth?",
+  spectrum: "Sort your quotes by which SPECTRUM lens best reveals what the word is doing. Name each group with the lens and what it shows."
+};
+
+let data = null;
+let activeTab = "quotes";
+let printMode = false;
+let storageStatus = "loading";
+let openExplanations = new Set();
+let saveTimer = null;
+
+function storageAvailable() {
+  return typeof window.storage !== 'undefined' && window.storage !== null;
+}
+
+async function loadData() {
+  if (!storageAvailable()) {
+    storageStatus = "error";
+    data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    render();
+    return;
+  }
+  try {
+    const result = await window.storage.get(STORAGE_KEY);
+    if (result && result.value) {
+      data = JSON.parse(result.value);
+      storageStatus = "saved";
+    } else {
+      data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      storageStatus = "saved";
+    }
+  } catch (e) {
+    // Key doesn't exist yet — that's fine, start fresh
+    data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    storageStatus = "saved";
+  }
+  render();
+}
+
+function debouncedSave() {
+  storageStatus = "saving";
+  render();
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => persistNow(), 600);
+}
+
+async function persistNow() {
+  if (!storageAvailable()) { storageStatus = "error"; render(); return; }
+  try {
+    const result = await window.storage.set(STORAGE_KEY, JSON.stringify(data));
+    if (result) { storageStatus = "saved"; }
+    else { storageStatus = "error"; }
+  } catch (e) {
+    console.error("Save failed:", e);
+    storageStatus = "error";
+  }
+  render();
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+function getAssignedIds(tabKey) {
+  const ids = new Set();
+  if (data.tabs[tabKey]) data.tabs[tabKey].categories.forEach(c => c.quoteIds.forEach(id => ids.add(id)));
+  return ids;
+}
+
+function chipLabel(q) {
+  return '"' + (q.text.length > 45 ? q.text.slice(0,45) + '\u2026' : q.text) + '"';
+}
+
+function statusHtml() {
+  if (storageStatus === "saved") return '<span class="status status-ok">\u2713 saved</span>';
+  if (storageStatus === "saving") return '<span class="status status-saving">saving\u2026</span>';
+  if (storageStatus === "error") return '<span class="status status-error">storage unavailable</span>';
+  return '<span class="status status-saving">loading\u2026</span>';
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!data) { app.innerHTML = '<p style="padding:40px;color:var(--text)">Loading...</p>'; return; }
+  if (printMode) { app.innerHTML = renderPrint(); return; }
+
+  const tabs = [
+    { id: "quotes", label: "QUOTE BANK" },
+    { id: "chronological", label: "CHRONOLOGICAL" },
+    { id: "character", label: "BY CHARACTER" },
+    { id: "spectrum", label: "SPECTRUM LENS" }
+  ];
+
+  let tabContent = '';
+  if (activeTab === 'quotes') tabContent = renderQuoteBank();
+  else tabContent = renderSortingTab(activeTab);
+
+  app.innerHTML = `
+    <header>
+      <div>
+        <h1>Word Echo Analysis</h1>
+        <div class="word-family-row">
+          <label>My Word Family</label>
+          <input class="word-family-input" value="${esc(data.wordFamily)}" placeholder="e.g. create / creation / creature" id="wfInput">
+        </div>
+      </div>
+      <div class="header-buttons">
+        ${statusHtml()}
+        <button class="btn btn-primary" onclick="printMode=true;render()">PRINT VIEW</button>
+        <button class="btn btn-muted" style="font-size:11px" onclick="if(confirm('Reset all data? This cannot be undone.')){data=JSON.parse(JSON.stringify(DEFAULT_DATA));debouncedSave();}">RESET</button>
+      </div>
+    </header>
+    <nav>${tabs.map(t => `<button class="tab ${activeTab===t.id?'active':''}" onclick="activeTab='${t.id}';render()">${t.label}${t.id!=='quotes'&&data.tabs[t.id]?`<span class="count">${data.tabs[t.id].categories.reduce((n,c)=>n+c.quoteIds.length,0)}/${data.quotes.length}</span>`:''}</button>`).join('')}</nav>
+    <div class="tab-content">${tabContent}</div>
+  `;
+
+  const wfInput = document.getElementById('wfInput');
+  if (wfInput) {
+    wfInput.addEventListener('input', e => { data.wordFamily = e.target.value; debouncedSave(); });
+  }
+}
+
+function renderQuoteBank() {
+  const rows = data.quotes.map((q,i) => `
+    <div class="quote-row">
+      <span class="num">${i+1}</span>
+      <div class="text">
+        <div><em>"${esc(q.text)}"</em>${q.speaker ? `<span style="color:var(--text-muted);margin-left:8px;font-size:12px">\u2014 ${esc(q.speaker)}</span>` : ''}</div>
+        ${q.citation ? `<div class="cite">${esc(q.citation)}</div>` : ''}
+      </div>
+      <button class="remove" onclick="removeQuote('${q.id}')" title="Remove">&times;</button>
+    </div>`).join('');
+
+  return `
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:14px;line-height:1.5">Enter your 30 quotes below. Include the speaker and MLA citation so they travel with each quote as you sort.</p>
+    <div class="quote-entry">
+      <div><label class="field-label">Quote</label><textarea class="textarea" id="draftText" rows="2" placeholder='"I beheld the wretch \u2014 the miserable monster whom I had created."'></textarea></div>
+      <div><label class="field-label">Speaker</label><input class="input" id="draftSp" placeholder="Victor"></div>
+    </div>
+    <div class="cite-row">
+      <div><label class="field-label">MLA Citation</label><input class="input" id="draftCite" placeholder="Shelley 58"></div>
+      <button class="btn btn-primary" style="height:36px" onclick="addQuote()">ADD</button>
+    </div>
+    <div class="quote-counter"><strong>${data.quotes.length}</strong><span>/ 30 quotes entered</span></div>
+    <div>${rows}</div>`;
+}
+
+function addQuote() {
+  const textEl = document.getElementById('draftText');
+  const spEl = document.getElementById('draftSp');
+  const citeEl = document.getElementById('draftCite');
+  const text = textEl.value.trim();
+  if (!text) return;
+  data.quotes.push({ id: Date.now().toString(), text, speaker: spEl.value.trim(), citation: citeEl.value.trim() });
+  debouncedSave();
+  // After render, clear only the quote and keep speaker/citation for faster entry
+  setTimeout(() => {
+    const t = document.getElementById('draftText');
+    if (t) { t.value = ''; t.focus(); }
+  }, 50);
+}
+
+function removeQuote(id) {
+  data.quotes = data.quotes.filter(q => q.id !== id);
+  for (const key of Object.keys(data.tabs)) {
+    data.tabs[key].categories.forEach(c => { c.quoteIds = c.quoteIds.filter(qid => qid !== id); });
+  }
+  debouncedSave();
+}
+
+function renderSortingTab(tabKey) {
+  const assigned = getAssignedIds(tabKey);
+  const unassigned = data.quotes.filter(q => !assigned.has(q.id));
+
+  const chips = unassigned.length === 0
+    ? '<span class="empty">All quotes sorted!</span>'
+    : unassigned.map(q => `<div class="chip" draggable="true" ondragstart="event.dataTransfer.setData('quoteId','${q.id}')" title="${esc(q.text)}${q.citation ? ' ('+esc(q.citation)+')' : ''}"><em>${esc(chipLabel(q))}</em>${q.speaker ? `<span class="chip-meta">${esc(q.speaker)}</span>` : ''}</div>`).join('');
+
+  const cats = data.tabs[tabKey].categories.map(cat => renderCategory(tabKey, cat)).join('');
+
+  return `
+    <p class="prompt-text">${PROMPTS[tabKey]}</p>
+    <div><div class="pool-label">Available Quotes (${unassigned.length})</div><div class="pool">${chips}</div></div>
+    <div class="categories">${cats}</div>
+    <button class="btn btn-add-cat" onclick="addCategory('${tabKey}')">+ ADD CATEGORY</button>`;
+}
+
+function renderCategory(tabKey, cat) {
+  const isOpen = openExplanations.has(cat.id);
+  const quotes = cat.quoteIds.map(qid => {
+    const q = data.quotes.find(x => x.id === qid);
+    if (!q) return '';
+    return `<div class="chip sorted" draggable="true" ondragstart="event.dataTransfer.setData('quoteId','${q.id}')" title="${esc(q.text)}${q.citation ? ' ('+esc(q.citation)+')' : ''}"><em>${esc(chipLabel(q))}</em>${q.speaker ? `<span class="chip-meta">${esc(q.speaker)}</span>` : ''}<button class="chip-remove" onclick="removeFromCat('${tabKey}','${cat.id}','${q.id}')">&times;</button></div>`;
+  }).join('');
+
+  return `
+    <div class="category" id="cat-${cat.id}"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="this.classList.remove('drag-over');dropOnCat('${tabKey}','${cat.id}',event)">
+      <div class="cat-header">
+        <input class="cat-name" value="${esc(cat.name)}" placeholder="Name this category..." onchange="updateCatName('${tabKey}','${cat.id}',this.value)">
+        <button class="cat-remove" onclick="removeCat('${tabKey}','${cat.id}')">&times;</button>
+      </div>
+      <div class="cat-quotes">${quotes || '<span class="empty">Drag quotes here</span>'}</div>
+      <button class="cat-explain-toggle" onclick="toggleExplanation('${cat.id}')">
+        <span class="arrow ${isOpen?'open':''}">&#9654;</span> What do you see in this group?
+      </button>
+      ${isOpen ? `<div class="cat-explain-area"><textarea class="textarea" rows="3" placeholder="Why did you group these together? What pattern do you notice? What does this grouping reveal about your word?" onchange="updateCatExplanation('${tabKey}','${cat.id}',this.value)">${esc(cat.explanation)}</textarea></div>` : ''}
+    </div>`;
+}
+
+function addCategory(tabKey) {
+  data.tabs[tabKey].categories.push({ id: Date.now().toString(), name: "", quoteIds: [], explanation: "" });
+  debouncedSave();
+}
+
+function updateCatName(tabKey, catId, val) {
+  const cat = data.tabs[tabKey].categories.find(c => c.id === catId);
+  if (cat) { cat.name = val; debouncedSave(); }
+}
+
+function updateCatExplanation(tabKey, catId, val) {
+  const cat = data.tabs[tabKey].categories.find(c => c.id === catId);
+  if (cat) { cat.explanation = val; debouncedSave(); }
+}
+
+function removeCat(tabKey, catId) {
+  const cat = data.tabs[tabKey].categories.find(c => c.id === catId);
+  if (cat && cat.quoteIds.length && !confirm("Remove this category?")) return;
+  data.tabs[tabKey].categories = data.tabs[tabKey].categories.filter(c => c.id !== catId);
+  debouncedSave();
+}
+
+function dropOnCat(tabKey, catId, e) {
+  e.preventDefault();
+  const quoteId = e.dataTransfer.getData('quoteId');
+  if (!quoteId) return;
+  data.tabs[tabKey].categories.forEach(c => { c.quoteIds = c.quoteIds.filter(id => id !== quoteId); });
+  const cat = data.tabs[tabKey].categories.find(c => c.id === catId);
+  if (cat && !cat.quoteIds.includes(quoteId)) cat.quoteIds.push(quoteId);
+  debouncedSave();
+}
+
+function removeFromCat(tabKey, catId, quoteId) {
+  const cat = data.tabs[tabKey].categories.find(c => c.id === catId);
+  if (cat) { cat.quoteIds = cat.quoteIds.filter(id => id !== quoteId); debouncedSave(); }
+}
+
+function toggleExplanation(catId) {
+  if (openExplanations.has(catId)) openExplanations.delete(catId);
+  else openExplanations.add(catId);
+  render();
+}
+
+function renderPrint() {
+  const getQ = id => data.quotes.find(q => q.id === id);
+  const quoteRows = data.quotes.map((q,i) => `<tr><td style="color:#999;font-size:10px">${i+1}</td><td style="font-style:italic">"${esc(q.text)}"</td><td>${esc(q.speaker)}</td><td>${esc(q.citation)}</td></tr>`).join('');
+
+  const tabLabels = { chronological: "Chronological Analysis", character: "Character Analysis", spectrum: "SPECTRUM Lens Analysis" };
+  let sections = '';
+  for (const [key, label] of Object.entries(tabLabels)) {
+    const tab = data.tabs[key];
+    if (!tab.categories.length) continue;
+    let cats = tab.categories.map((cat, ci) => {
+      const items = cat.quoteIds.map(qid => {
+        const q = getQ(qid);
+        if (!q) return '';
+        let meta = [];
+        if (q.speaker) meta.push(q.speaker);
+        if (q.citation) meta.push('(' + q.citation + ')');
+        return `<li><em>"${esc(q.text)}"</em>${meta.length ? ' \u2014 ' + esc(meta.join(' ')) : ''}</li>`;
+      }).join('');
+      const expl = cat.explanation ? `<p class="explanation">${esc(cat.explanation)}</p>` : '';
+      return `<h3>${esc(cat.name) || '(Unnamed Category '+(ci+1)+')'}</h3><ul>${items}</ul>${expl}`;
+    }).join('');
+    sections += `<h2>${label}</h2>${cats}`;
+  }
+
+  return `
+    <div class="print-view">
+      <div class="no-print" style="margin-bottom:20px;display:flex;gap:8px">
+        <button class="btn" style="background:#2D2D2F;color:#5FFF38;font-weight:700" onclick="window.print()">PRINT / SAVE PDF</button>
+        <button class="btn" style="background:#888;color:#fff" onclick="printMode=false;render()">BACK</button>
+      </div>
+      <div style="border-bottom:3px solid #2D2D2F;padding-bottom:12px;margin-bottom:20px">
+        <h1>Word Echo Analysis</h1>
+        <p class="subtitle">${esc(data.wordFamily) || '(word family not set)'}</p>
+      </div>
+      <h2 style="margin-top:24px">Quote Bank (${data.quotes.length} quotes)</h2>
+      <table><thead><tr><th style="width:24px">#</th><th>Quote</th><th style="width:80px">Speaker</th><th style="width:120px">Citation</th></tr></thead><tbody>${quoteRows}</tbody></table>
+      ${sections}
+    </div>`;
+}
+
+loadData();
+</script>
+</body>
+</html>
